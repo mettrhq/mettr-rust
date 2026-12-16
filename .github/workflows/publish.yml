@@ -1,0 +1,60 @@
+# Publishes mettr to crates.io when a vX.Y.Z tag is pushed, with Trusted
+# Publishing (no token stored anywhere).
+#
+# The first version goes by hand, as crates.io ties a trusted publisher to
+# a crate that exists: `cargo login`, then `cargo publish`. Then, once, on
+# crates.io → mettr → Settings → Trusted Publishing → Add → GitHub:
+#   Owner: mettrhq   Repository: mettr-rust
+#   Workflow: publish.yml   Environment: crates-io
+# and a "crates-io" environment in the repository's settings, with the user
+# as a required reviewer, so each release waits for approval.
+#
+# Releasing: bump "version" in Cargo.toml, run `cargo check` (Cargo.lock),
+# commit, then
+#   git tag v0.1.1 && git push origin v0.1.1
+
+name: Publish
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish on crates.io
+    runs-on: ubuntu-latest
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy
+          rustup default stable
+
+      - name: Tag matches the version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: test "$TAG" = "v$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')"
+
+      - name: Lint and tests
+        run: cargo clippy --all-targets --locked -- -D warnings && cargo test --locked
+
+      - name: Sign in to crates.io
+        id: auth
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+
+      - name: Publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --locked
