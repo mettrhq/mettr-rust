@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
-use mettr::{Annotation, Error, Event, Interval, Mettr, Status, Subscription};
+use mettr::{Annotation, Error, Event, Interval, Mettr, Place, Status, Subscription};
 use serde_json::{json, Value};
 
 const NEVER: Duration = Duration::from_secs(3600);
@@ -131,6 +131,14 @@ fn events_go_with_the_key_in_the_apis_words() {
             .url("https://example.com/join")
             .ip("203.0.113.7")
             .user_agent("Browser")
+            .place(
+                Place::new("UA")
+                    .region("Kyiv City")
+                    .region_code("30")
+                    .city("Kyiv")
+                    .at(50.45, 30.52)
+                    .timezone("Europe/Kyiv"),
+            )
             .at(UNIX_EPOCH + Duration::from_secs(1_796_746_408)),
     );
     mettr.event(Event::revenue("order", -49.5, "EUR"));
@@ -157,6 +165,7 @@ fn events_go_with_the_key_in_the_apis_words() {
                 "url": "https://example.com/join",
                 "ip": "203.0.113.7",
                 "user_agent": "Browser",
+                "place": {"country": "UA", "region": "Kyiv City", "region_code": "30", "city": "Kyiv", "lat": 50.45, "lon": 30.52, "timezone": "Europe/Kyiv"},
                 "ts": "2026-12-08T16:13:28Z",
             },
             {"type": "revenue", "name": "order", "revenue": {"amount": -49.5, "currency": "EUR"}},

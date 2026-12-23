@@ -4,6 +4,7 @@ use std::time::SystemTime;
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::place::Place;
 use crate::time::utc;
 
 /// The longest referrer mettr takes: a longer one is left out.
@@ -65,6 +66,8 @@ pub struct Event {
     ip: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     user_agent: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    place: Option<Place>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     props: BTreeMap<String, Prop>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -112,6 +115,7 @@ impl Event {
             user_id: None,
             ip: None,
             user_agent: None,
+            place: None,
             props: BTreeMap::new(),
             revenue: None,
             source_id: None,
@@ -160,6 +164,14 @@ impl Event {
     #[must_use]
     pub fn user_agent(mut self, user_agent: impl Into<String>) -> Self {
         self.user_agent = Some(user_agent.into());
+        self
+    }
+
+    /// Where the visitor is, when you know better than the address says;
+    /// otherwise mettr finds it by the address.
+    #[must_use]
+    pub fn place(mut self, place: Place) -> Self {
+        self.place = Some(place);
         self
     }
 

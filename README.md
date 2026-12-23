@@ -62,7 +62,9 @@ mettr.event(Event::new("checkout").ip(address).user_agent(user_agent));
 ```
 
 mettr uses the address to find the place and to tell visitors apart, then
-drops it.
+drops it. When you know the place better, as behind Cloudflare (its
+`CF-IPCountry` header, and `CF-IPCity` once the zone adds visitor location
+headers), say it: `.place(Place::new("UA").city("Kyiv"))`.
 
 ## Errors
 

@@ -159,7 +159,7 @@ impl Mettr {
     /// mettr.event(Event::new("signup").prop("plan", "pro").user_id("42"));
     /// ```
     pub fn event(&self, event: Event) {
-        self.0.shared.add(Item::Event(event));
+        self.0.shared.add(Item::Event(Box::new(event)));
     }
 
     /// Queues a subscription of your own billing (anything mettr does not
@@ -228,7 +228,7 @@ impl Drop for Handle {
 }
 
 enum Item {
-    Event(Event),
+    Event(Box<Event>),
     Subscription(Subscription),
 }
 
@@ -272,7 +272,7 @@ impl Shared {
         let full = queue.events.len() + queue.subscriptions.len() >= WAITING;
         match item {
             _ if full => {}
-            Item::Event(event) => queue.events.push(event),
+            Item::Event(event) => queue.events.push(*event),
             Item::Subscription(subscription) => queue.subscriptions.push(subscription),
         }
         drop(queue);
